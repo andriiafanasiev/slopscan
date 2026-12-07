@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { scan, RULES, VERSION } from "../src/index.mjs";
 import { formatJson, formatPretty } from "../src/report.mjs";
@@ -76,7 +77,14 @@ if (unknown.length) {
   process.exit(2);
 }
 
-const result = scan(positionals.length ? positionals : ["."], {
+const paths = positionals.length ? positionals : ["."];
+const missing = paths.filter((p) => !existsSync(p));
+if (missing.length) {
+  console.error(`Path not found: ${missing.join(", ")}`);
+  process.exit(2);
+}
+
+const result = scan(paths, {
   rules: list(values.rules),
   disable: list(values.disable),
   ignore: list(values.ignore),
