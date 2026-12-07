@@ -1,0 +1,162 @@
+# slopscan
+
+**Find the slop AI agents leave in React, Next.js, TypeScript and Tailwind code.**
+A deterministic detector plus an agent skill that cleans it up without changing behavior.
+
+```
+$ npx slopscan src
+
+src/components/ProfileCard.tsx
+  19:3    derived-state-effect        useEffect only copies derived values into state; compute them during render
+  23:3    fetch-in-effect             data fetching inside useEffect; use a server component or the project's data library
+  30:16   trivial-memo                useMemo around a trivial expression; use the value directly
+                                      → user.name
+  45:22   conflicting-classes         `p-4` conflicts with `p-6`; only one applies
+  45:22   arbitrary-scale-value       `mt-[16px]` is on the scale: use `mt-4`
+  48:9    div-button                  clickable non-interactive element; use <button type="button">
+  48:61   trivial-callback-wrapper    arrow function only forwards a call with no arguments; pass the handler directly
+                                      → onClick={handleSave}
+  53:17   index-key                   list key is the array index or a random value; use a stable id from the item
+  ...
+
+Findings 35  ·  Slop score 49  ·  Density 475.7 per 1k lines
+```
+
+## Why
+
+Most "deslop" prompts ask the agent to *look* for slop. The agent then guesses, misses half
+of it, and sometimes "fixes" code that was fine.
+
+slopscan splits the job in two:
+
+1. **Detection is code, not a prompt.** 22 rules built on [ast-grep](https://ast-grep.github.io)
+   syntax trees and [tailwind-merge](https://github.com/dcastil/tailwind-merge). Same input,
+   same findings, every time. Runs in CI.
+2. **Fixing is the agent's job**, guided by a skill that says how to fix each rule and,
+   just as important, when to leave the code alone.
+
+It is tuned for precision over recall: the rules skip the legit cases (hydration `mounted`
+flags, placeholder lists keyed by index, `"use client"` wrappers around third-party
+libraries, server actions, route handlers, CSS variables in `style`, ...).
+
+### Signal check
+
+| Code | Density (weighted findings per 1k lines) |
+| --- | --- |
+| AI-generated components ([fixtures/slop](fixtures/slop)) | **~475** |
+| Popular open-source Next.js starters (hand-written) | **5–12** |
+
+## Install
+
+```bash
+npx slopscan src           # run once
+npm i -D slopscan          # or add to the project
+```
+
+Requires Node.js 20+.
+
+## Use it with an AI agent
+
+The repo ships an [Agent Skill](https://agentskills.io) that works in Claude Code, Cursor,
+Codex, GitHub Copilot and other agents that read `SKILL.md`:
+
+```bash
+npx skills add andriiafanasiev/slopscan --skill frontend-deslop
+```
+
+Then ask your agent:
+
+> deslop my branch
+
+The skill scans the changed files, fixes findings highest weight first, re-runs the scan,
+runs your typecheck / lint / tests, and reports what it fixed and what it intentionally
+left alone.
+
+## CLI
+
+```
+slopscan [paths...] [options]
+
+--json                 Machine-readable output (for agents and CI)
+--summary              Per-rule summary and score only
+--rules <ids>          Only run these rules (comma-separated)
+--disable <ids>        Skip these rules
+--ignore <parts>       Skip paths containing any of these strings
+--include-tests        Also scan *.test.*, *.spec.*, *.stories.*
+--max-score <n>        Exit 1 if the slop score is above n
+--list-rules           Print all rules
+```
+
+### In CI
+
+```yaml
+- run: npx slopscan src --max-score 40
+```
+
+Set the limit to today's score: the build passes now and fails when new slop lands.
+
+### Suppressing a finding
+
+```tsx
+// slopscan-ignore-next-line index-key
+{steps.map((step, i) => <Step key={i} {...step} />)}
+```
+
+`slopscan-ignore-line [rule]` works on the same line, `slopscan-ignore-file` in the first five
+lines skips a file.
+
+## Rules
+
+Weight: 3 = real bug or wasted render, 2 = clear smell, 1 = noise.
+Full docs with before/after and "leave it when": [patterns.md](skills/frontend-deslop/references/patterns.md).
+
+| Rule | Weight | Catches |
+| --- | --- | --- |
+| `derived-state-effect` | 3 | `useEffect` that only copies props/state into another state |
+| `fetch-in-effect` | 2 | `fetch` / `axios` inside `useEffect` |
+| `trivial-memo` | 1 | `useMemo(() => user.name, ...)` |
+| `trivial-callback-wrapper` | 1 | `onClick={() => save()}` |
+| `index-key` | 2 | `key={index}`, `` key={`item-${i}`} ``, `key={Math.random()}` |
+| `exhaustive-deps-disabled` | 2 | `eslint-disable ... react-hooks/exhaustive-deps` |
+| `react-fc` | 1 | `React.FC<Props>` |
+| `unused-react-import` | 1 | `import React from "react"` that is never used |
+| `div-button` | 2 | `<div onClick>` without a role |
+| `single-child-fragment` | 1 | `<><Header /></>` |
+| `needless-use-client` | 2 | `"use client"` with no hooks, handlers, context or browser APIs |
+| `any-type` | 2 | `any` |
+| `double-cast` | 2 | `as unknown as T` |
+| `async-without-await` | 1 | `async` functions that never await |
+| `narrating-comment` | 1 | `// Import dependencies`, `// State`, `{/* Header section */}` |
+| `console-log` | 1 | `console.log` / `debug` / `info` left in source |
+| `swallowed-error` | 2 | `catch (e) { console.error(e) }` and empty catch blocks |
+| `conflicting-classes` | 2 | `p-4 p-6`, `flex block`, duplicated classes |
+| `arbitrary-scale-value` | 1 | `w-[16px]` instead of `w-4` |
+| `redundant-default-class` | 1 | `flex-row`, `border-solid`, `opacity-100` on HTML elements |
+| `inline-style-with-tailwind` | 1 | static `style={{...}}` next to `className` |
+| `repeated-arbitrary-color` | 1 | the same `bg-[#0f172a]` in 3+ places |
+
+Tailwind v3 and v4 are detected from `package.json` and checked with the matching
+tailwind-merge version.
+
+## Programmatic API
+
+```js
+import { scan } from "slopscan";
+
+const result = scan(["src"], { disable: ["console-log"] });
+console.log(result.score, result.findings);
+```
+
+## Contributing
+
+A new rule needs three things: the check in `src/rules/`, a case in `fixtures/slop` that
+triggers it, and an entry in `patterns.md` with before/after and "leave it when". Any
+legit pattern that gets flagged by mistake belongs in `fixtures/clean`.
+
+```bash
+npm test
+```
+
+## License
+
+MIT
