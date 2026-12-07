@@ -6,7 +6,7 @@ A deterministic detector plus an agent skill that cleans it up without changing 
 ![slopscan demo: 66 findings to 10, 0 pixels changed](docs/slopscan-demo.gif)
 
 ```
-$ npx slopscan src
+$ npx @andriidev_ua/slopscan src
 
 src/components/ProfileCard.tsx
   19:3    derived-state-effect        useEffect only copies derived values into state; compute them during render
@@ -80,8 +80,8 @@ a small React 18 + Tailwind 3 shop:
 ## Install
 
 ```bash
-npx slopscan src           # run once
-npm i -D slopscan          # or add to the project
+npx @andriidev_ua/slopscan src           # run once
+npm i -D @andriidev_ua/slopscan          # or add to the project, then run `slopscan src`
 ```
 
 Requires Node.js 20+.
@@ -123,7 +123,7 @@ slopscan [paths...] [options]
 ### In CI
 
 ```yaml
-- run: npx slopscan src --max-score 40
+- run: npx @andriidev_ua/slopscan src --max-score 40
 ```
 
 Set the limit to today's score: the build passes now and fails when new slop lands.
@@ -201,7 +201,7 @@ tailwind-merge version.
 ## Programmatic API
 
 ```js
-import { scan } from "slopscan";
+import { scan } from "@andriidev_ua/slopscan";
 
 const result = scan(["src"], { disable: ["console-log"] });
 console.log(result.score, result.findings);

@@ -1,5 +1,5 @@
 {
-  "name": "slopscan",
+  "name": "@andriidev_ua/slopscan",
   "version": "0.1.0",
   "description": "Find the slop AI agents leave in React, Next.js, TypeScript and Tailwind code. Deterministic detector + agent skill.",
   "type": "module",
@@ -53,5 +53,8 @@
     "@ast-grep/napi": "^0.51.3",
     "tailwind-merge": "^3.7.3",
     "tailwind-merge-v2": "npm:tailwind-merge@^2.6.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
