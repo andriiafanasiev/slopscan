@@ -6,10 +6,11 @@ import next from "./rules/next.mjs";
 import typescript from "./rules/typescript.mjs";
 import general from "./rules/general.mjs";
 import tailwind, { collectClassStrings } from "./rules/tailwind.mjs";
+import design from "./rules/design.mjs";
 import { collectFiles, detectProject } from "./files.mjs";
 import { position, snippet } from "./util.mjs";
 
-export const RULES = [...react, ...next, ...typescript, ...general, ...tailwind];
+export const RULES = [...react, ...next, ...typescript, ...general, ...tailwind, ...design];
 export const VERSION = "0.1.0";
 
 const languageFor = (file) => ([".ts", ".mts", ".cts"].includes(extname(file)) ? Lang.TypeScript : Lang.Tsx);
@@ -30,8 +31,11 @@ function isSuppressed(lines, line, ruleId) {
  * @returns {{ version, root, files, lines, findings, score, density, byRule }}
  */
 export function scan(paths, options = {}) {
-  const { rules: only, disable = [], includeTests = false, ignore = [], cwd = process.cwd() } = options;
-  const active = RULES.filter((r) => (!only || only.includes(r.id)) && !disable.includes(r.id));
+  const { rules: only, disable = [], includeTests = false, ignore = [], cwd = process.cwd(), design = false } = options;
+  // Design rules change how a site looks when fixed, so they are opt-in (design: true or "only").
+  const inScope = (r) =>
+    only ? only.includes(r.id) : design === "only" ? r.category === "design" : design ? true : r.category !== "design";
+  const active = RULES.filter((r) => inScope(r) && !disable.includes(r.id));
   const files = collectFiles(paths, { includeTests, ignore });
   const project = detectProject(paths[0] ?? cwd);
   const raw = new Map(active.map((r) => [r.id, []]));
