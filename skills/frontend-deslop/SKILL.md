@@ -40,6 +40,8 @@ For every finding:
 2. Check the **Leave it when** conditions against the real code. If one applies, skip the
    finding and remember the reason.
 3. Apply the smallest fix that removes the slop. Use `suggestion` from the JSON when present.
+4. When a fix changes markup (e.g. `div` to `button`), keep the layout identical with classes.
+   If you can run the app, compare screenshots of the affected pages before and after.
 
 Hard rules while fixing:
 
@@ -52,8 +54,9 @@ Hard rules while fixing:
 ## 4. Verify
 
 1. Re-run `npx slopscan <same paths> --summary` and confirm the score went down.
-2. Run the project's own checks if they exist (`package.json` scripts): typecheck
-   (`tsc --noEmit` or `typecheck`), `lint`, `test`. Fix anything the cleanup broke.
+2. Run the project's own checks if they exist (`package.json` scripts): `build`, typecheck
+   (`tsc --noEmit` or `typecheck`), `lint`, `test`. Fix anything the cleanup broke. If a check
+   already failed before your changes, say so instead of taking credit or blame for it.
 
 ## 5. Report
 

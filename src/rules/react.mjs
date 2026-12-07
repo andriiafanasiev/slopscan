@@ -242,6 +242,17 @@ const unusedReactImport = {
     for (const imp of root.findAll({ rule: { kind: "import_statement", regex: "from\\s+['\"]react['\"]" } })) {
       const clause = imp.children().find((c) => c.kind() === "import_clause");
       if (!clause) continue;
+      // `import { React } from "react"` is not just unused: react has no named export `React`,
+      // so bundlers fail with "'React' is not exported from 'react'".
+      const namedReact = clause.find({ rule: { kind: "import_specifier", regex: "^React$" } });
+      if (namedReact) {
+        out.push({
+          node: imp,
+          message: "`React` is not a named export of react; this import breaks the build",
+          suggestion: "remove `React` from the braces",
+        });
+        continue;
+      }
       const defaultImport = clause.children().find((c) => c.kind() === "identifier" && c.text() === "React");
       const namespace = clause.children().find((c) => c.kind() === "namespace_import" && /\bReact$/.test(c.text()));
       if (!defaultImport && !namespace) continue;

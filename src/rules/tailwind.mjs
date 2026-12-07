@@ -57,6 +57,16 @@ function collectClassStrings(root, isTsx = true) {
 
 const tokensOf = (value) => value.split(/\s+/).filter(Boolean);
 
+const FONT_SIZE = /^text-(xs|sm|base|lg|[2-9]?xl|\[\d[^\]]*\])$/;
+const bare = (token) => splitVariant(token).utility;
+/**
+ * `leading-*` next to a font-size class is not a real conflict: in the generated CSS the
+ * line-height utility always wins, whatever the class order. tailwind-merge drops it anyway
+ * because it merges by class order, so skip these pairs.
+ */
+const lineHeightPair = (a, b) =>
+  (bare(a).startsWith("leading-") && FONT_SIZE.test(bare(b))) || (bare(b).startsWith("leading-") && FONT_SIZE.test(bare(a)));
+
 const conflictingClasses = {
   id: "conflicting-classes",
   category: "tailwind",
@@ -79,7 +89,9 @@ const conflictingClasses = {
         }
         seen.add(token);
         if (merged.has(token)) continue;
-        const winner = tokens.slice(i + 1).find((later) => later !== token && twMerge(`${token} ${later}`) === later);
+        const winner = tokens
+          .slice(i + 1)
+          .find((later) => later !== token && twMerge(`${token} ${later}`) === later && !lineHeightPair(token, later));
         if (!winner) continue;
         out.push({
           node,
@@ -171,6 +183,8 @@ const redundantDefaultClass = {
 };
 
 const STATIC_VALUE = new Set(["string", "number"]);
+// Values that read better in `style` than as an arbitrary class.
+const COMPLEX_CSS = /\b(clamp|calc|min|max|var|url|linear-gradient|radial-gradient|conic-gradient|cubic-bezier|steps)\(/;
 
 const inlineStyleWithTailwind = {
   id: "inline-style-with-tailwind",
@@ -194,7 +208,7 @@ const inlineStyleWithTailwind = {
         const val = pair.field("value");
         if (/^["']?--/.test(key)) return false; // CSS variables are a legit use of style
         if (!val) return false;
-        if (STATIC_VALUE.has(val.kind())) return true;
+        if (STATIC_VALUE.has(val.kind())) return !COMPLEX_CSS.test(val.text());
         return val.kind() === "unary_expression" && named(val)[0]?.kind() === "number";
       });
       if (allStatic) out.push({ node: attrs.get("style") });

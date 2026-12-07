@@ -148,6 +148,9 @@ used. Not needed with the automatic JSX runtime (React 17+).
 
 **Fix:** remove the default import, keep named imports.
 
+Also reported: `import { React } from "react"`. React has no named export `React`, so this is
+not noise but a build error (`'React' is not exported from 'react'`). Remove it from the braces.
+
 **Leave it when:** `tsconfig.json` has `"jsx": "react"` (classic runtime).
 
 ### div-button
@@ -163,8 +166,12 @@ keyboard accessible, invisible to screen readers.
 <button type="button" className="card text-left" onClick={open}>...</button>
 ```
 
-**Fix:** use `<button type="button">` (reset styles with classes if needed) or `<a>` for
-navigation.
+**Fix:** use `<button type="button">` or `<a>` for navigation.
+
+A `<button>` is `inline-block` and centers its text, a `<div>` is `block` and left-aligned.
+Keep the layout identical: add `block w-full text-left` (or `text-start`) when the div was a
+full-width row, and move the click handler to the smallest element that should be clickable.
+For a clickable image, wrap it: `<button type="button" aria-label="..."><img alt="" /></button>`.
 
 **Leave it when:** the click handler is only for event delegation or stopping
 propagation, and a real interactive element sits inside.
@@ -308,6 +315,10 @@ other.
 
 **Fix:** use the scale class from the suggestion.
 
+Font sizes are different: `text-xl` also sets `line-height`, `text-[20px]` does not. Replacing
+it changes the rendering. Apply a font-size suggestion only when the same class string already
+sets `leading-*`; otherwise skip it and report it.
+
 ### redundant-default-class
 
 **Weight 1.** Classes that set the browser default on a plain HTML element: `flex-row`,
@@ -339,11 +350,19 @@ places across the project. That is a design token that was never named.
 **Fix:** add it to the theme once and use the token:
 
 ```css
-/* Tailwind v4 */
+/* Tailwind v4: in the main CSS file */
 @theme {
   --color-brand: #3b82f6;
 }
 ```
 
-then replace `bg-[#3b82f6]` with `bg-brand` everywhere.
+```js
+// Tailwind v3: tailwind.config.js
+theme: { extend: { colors: { brand: "#3b82f6" } } }
+```
+
+then replace `bg-[#3b82f6]` with `bg-brand` everywhere. Name the token by its role (`ink`,
+`surface-dark`, `muted`), and never reuse a name that already exists in the default palette
+(`gray`, `slate`, ...): in v3 `extend.colors.gray = "#..."` replaces the whole gray scale and
+silently breaks every `bg-gray-200` in the project.
 

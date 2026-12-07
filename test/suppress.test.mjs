@@ -37,6 +37,23 @@ test("use client wrapper around a third-party library is kept", () => {
   assert.equal(scanSource(src).findings.filter((f) => f.rule === "needless-use-client").length, 0);
 });
 
+test("named `React` import is reported as a build error", () => {
+  const src = `import { React, useRef } from "react";\nexport function A() {\n  const r = useRef(null);\n  return <div ref={r} />;\n}\n`;
+  const hits = scanSource(src).findings.filter((f) => f.rule === "unused-react-import");
+  assert.equal(hits.length, 1);
+  assert.match(hits[0].message, /breaks the build/);
+});
+
+test("leading-* next to a font size is not a conflict", () => {
+  const src = `export const P = () => <p className="leading-[1.7] text-base md:text-lg">x</p>;\n`;
+  assert.equal(scanSource(src).findings.filter((f) => f.rule === "conflicting-classes").length, 0);
+});
+
+test("style with clamp() or var() is not flagged", () => {
+  const src = `export const H = () => <h1 className="font-bold" style={{ fontSize: "clamp(28px, 3.5vw, 48px)" }}>x</h1>;\n`;
+  assert.equal(scanSource(src).findings.filter((f) => f.rule === "inline-style-with-tailwind").length, 0);
+});
+
 test(".ts files are scanned without JSX rules crashing", () => {
   const { findings } = scanSource(`"use client";\nexport const x = 1 as unknown as string;\n`, "util.ts");
   assert.deepEqual(findings.map((f) => f.rule).sort(), ["double-cast", "needless-use-client"]);
