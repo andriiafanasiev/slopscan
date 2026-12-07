@@ -15,6 +15,8 @@ Options
   --rules <ids>          Only run these rules (comma-separated)
   --disable <ids>        Skip these rules (comma-separated)
   --ignore <parts>       Skip paths containing any of these strings (comma-separated)
+  --design               Also run design rules (AI-looking UI: purple gradients, gradient text, emoji icons, ...)
+  --design-only          Only run design rules
   --include-tests        Also scan *.test.*, *.spec.*, *.stories.* files
   --max-score <n>        Exit with code 1 if the slop score is above n (for CI)
   --list-rules           Print all rules and exit
@@ -40,6 +42,8 @@ try {
       disable: { type: "string" },
       ignore: { type: "string" },
       "include-tests": { type: "boolean" },
+      design: { type: "boolean" },
+      "design-only": { type: "boolean" },
       "max-score": { type: "string" },
       "list-rules": { type: "boolean" },
       version: { type: "boolean", short: "v" },
@@ -77,6 +81,7 @@ const result = scan(positionals.length ? positionals : ["."], {
   disable: list(values.disable),
   ignore: list(values.ignore),
   includeTests: values["include-tests"],
+  design: values["design-only"] ? "only" : Boolean(values.design),
 });
 
 console.log(values.json ? formatJson(result) : formatPretty(result, { summaryOnly: values.summary }));
