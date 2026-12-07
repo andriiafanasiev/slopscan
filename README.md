@@ -41,7 +41,20 @@ It is tuned for precision over recall: the rules skip the legit cases (hydration
 flags, placeholder lists keyed by index, `"use client"` wrappers around third-party
 libraries, server actions, route handlers, CSS variables in `style`, ...).
 
-### Real run: 66 → 10 findings, 0 pixels changed
+### Real runs: same site, cleaner code, now keyboard-accessible
+
+Deslop should never change how a site looks. Both runs below were checked with before/after
+screenshots of the production build, plus a count of elements reachable with the Tab key.
+
+![AIMAP before and after](docs/aimap-site-before-after.png)
+
+**[AIMAP](https://github.com/andriiafanasiev/AIMAP)** (React 19, Tailwind 3): 25 → 0 findings.
+Clickable `div` cards became a `<button>` or got `role="button"` with keyboard support,
+so elements reachable with Tab went from 65 to 91. No visible change on desktop or mobile.
+
+![QPICK before and after](docs/qpick-site-before-after.png)
+
+#### QPICK in detail
 
 An agent with the `frontend-deslop` skill cleaned up [QPICK](https://github.com/andriiafanasiev/QPICK),
 a small React 18 + Tailwind 3 shop:
@@ -52,6 +65,8 @@ a small React 18 + Tailwind 3 shop:
 - **A build-breaking bug found**: `import { React } from "react"` made the production build fail.
 - **0 pixels changed** across 16 before/after screenshots (7 pages, desktop and mobile, plus
   an open dropdown and a favorite toggle).
+
+- Elements reachable with Tab: 20 → 30.
 
 ![before and after](docs/slopscan-qpick-before-after.png)
 
