@@ -3,6 +3,8 @@
 **Find the slop AI agents leave in React, Next.js, TypeScript and Tailwind code.**
 A deterministic detector plus an agent skill that cleans it up without changing behavior.
 
+![slopscan demo: 66 findings to 10, 0 pixels changed](docs/slopscan-demo.gif)
+
 ```
 $ npx slopscan src
 
@@ -38,6 +40,20 @@ slopscan splits the job in two:
 It is tuned for precision over recall: the rules skip the legit cases (hydration `mounted`
 flags, placeholder lists keyed by index, `"use client"` wrappers around third-party
 libraries, server actions, route handlers, CSS variables in `style`, ...).
+
+### Real run: 66 → 10 findings, 0 pixels changed
+
+An agent with the `frontend-deslop` skill cleaned up [QPICK](https://github.com/andriiafanasiev/QPICK),
+a small React 18 + Tailwind 3 shop:
+
+- **56 findings fixed** in 15 files: clickable `div`/`img`/`li` turned into real buttons,
+  repeated hex colors turned into theme tokens, unused React imports, redundant classes.
+- **10 skipped on purpose**: `text-[20px] → text-xl` would also change `line-height`.
+- **A build-breaking bug found**: `import { React } from "react"` made the production build fail.
+- **0 pixels changed** across 16 before/after screenshots (7 pages, desktop and mobile, plus
+  an open dropdown and a favorite toggle).
+
+![before and after](docs/slopscan-qpick-before-after.png)
 
 ### Signal check
 
