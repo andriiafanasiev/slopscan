@@ -31,7 +31,7 @@ of it, and sometimes "fixes" code that was fine.
 
 slopscan splits the job in two:
 
-1. **Detection is code, not a prompt.** 22 rules built on [ast-grep](https://ast-grep.github.io)
+1. **Detection is code, not a prompt.** 32 rules built on [ast-grep](https://ast-grep.github.io)
    syntax trees and [tailwind-merge](https://github.com/dcastil/tailwind-merge). Same input,
    same findings, every time. Runs in CI.
 2. **Fixing is the agent's job**, guided by a skill that says how to fix each rule and,
@@ -113,6 +113,8 @@ slopscan [paths...] [options]
 --rules <ids>          Only run these rules (comma-separated)
 --disable <ids>        Skip these rules
 --ignore <parts>       Skip paths containing any of these strings
+--design               Also run design rules (AI-looking UI)
+--design-only          Only run design rules
 --include-tests        Also scan *.test.*, *.spec.*, *.stories.*
 --max-score <n>        Exit 1 if the slop score is above n
 --list-rules           Print all rules
@@ -165,6 +167,33 @@ Full docs with before/after and "leave it when": [patterns.md](skills/frontend-d
 | `redundant-default-class` | 1 | `flex-row`, `border-solid`, `opacity-100` on HTML elements |
 | `inline-style-with-tailwind` | 1 | static `style={{...}}` next to `className` |
 | `repeated-arbitrary-color` | 1 | the same `bg-[#0f172a]` in 3+ places |
+
+### Design rules (opt-in)
+
+Fixing these changes how the site looks, so they only run with `--design` / `--design-only`.
+The skill applies them only when you ask for a design pass ("make it look less AI").
+
+| Rule | Weight | Catches |
+| --- | --- | --- |
+| `ai-gradient` | 2 | `from-indigo-600 via-purple-600 to-pink-500`, `#667eea → #764ba2` |
+| `gradient-text` | 2 | `bg-clip-text text-transparent` headings |
+| `emoji-icon` | 2 | `icon: "🚀"`, `<h3>⚡ Fast</h3>` |
+| `hype-copy` | 1 | "Unlock the power", "seamless", "supercharge", "next-gen" |
+| `glassmorphism` | 1 | `backdrop-blur` over `bg-white/10` |
+| `decorative-blob` | 1 | blurred `rounded-full` background orbs |
+| `glow-shadow` | 1 | `shadow-purple-500/50` |
+| `hover-scale-everywhere` | 1 | the same `hover:scale-105` on 4+ cards |
+| `sparkle-icon` | 1 | `Sparkles` / `Wand2` as the "AI" icon |
+| `inter-only` | 1 | Inter as the only font |
+
+![AIMAP: AI template to designed site](docs/aimap-design-before-after.png)
+
+A design pass on [AIMAP](https://github.com/andriiafanasiev/AIMAP): 15 design findings to 0 in 6
+files. Rainbow gradient logo, gradient buttons and glows became a solid ink style, the purple
+wash behind the hero is gone, emoji became real icons. Layout and copy are unchanged.
+
+For a deep visual design review, [Impeccable](https://impeccable.style) is excellent. slopscan
+keeps design checks Tailwind-native and in the same pass as the code checks.
 
 Tailwind v3 and v4 are detected from `package.json` and checked with the matching
 tailwind-merge version.

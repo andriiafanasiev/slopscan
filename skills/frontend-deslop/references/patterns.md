@@ -366,3 +366,92 @@ then replace `bg-[#3b82f6]` with `bg-brand` everywhere. Name the token by its ro
 (`gray`, `slate`, ...): in v3 `extend.colors.gray = "#..."` replaces the whole gray scale and
 silently breaks every `bg-gray-200` in the project.
 
+---
+
+## Design (opt-in: `--design`)
+
+These rules find visual defaults that make a UI read as AI-generated. Unlike everything
+above, fixing them **changes how the site looks**, on purpose. Only fix them when the user
+asks for a design pass, and follow the "Design pass" section of SKILL.md.
+
+### ai-gradient
+
+**Weight 2.** A gradient whose stops mix purple / violet / indigo / fuchsia with another hue
+(`from-indigo-600 via-purple-600 to-pink-500`), or an inline `linear-gradient` with the
+classic `#667eea → #764ba2`. The single most recognizable AI default.
+
+```tsx
+// Before
+<section className="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white">
+
+// After: one brand color, or a quiet same-hue surface
+<section className="bg-stone-50 text-stone-900">
+```
+
+**Leave it when:** the gradient is the documented brand (logo, brand guidelines). Same-hue
+tonal gradients (`from-indigo-500 to-indigo-700`) are not reported.
+
+### gradient-text
+
+**Weight 2.** `bg-clip-text text-transparent` with a gradient. Decorative, lower contrast,
+unreadable in forced-colors mode.
+
+**Fix:** solid text color. Create emphasis with size, weight or a display typeface.
+
+### emoji-icon
+
+**Weight 2.** Emoji in UI copy or used as icons (`icon: "🚀"`, `<h3>⚡ Fast</h3>`).
+
+**Fix:** use the icon library the project already has (lucide-react, heroicons, ...) with an
+icon that names the actual feature, or drop the icon. Flags in a language switcher, `©`,
+`®`, `™` and arrows are not reported.
+
+### hype-copy
+
+**Weight 1.** Generic marketing phrases: "unlock the power", "seamless", "supercharge",
+"cutting-edge", "next-gen", "to the next level", "blazing fast"...
+
+**Fix:** never invent facts. Propose a specific rewrite only from what the code and README
+say the product does, and list every rewrite for the user to approve.
+
+### glassmorphism
+
+**Weight 1.** `backdrop-blur` over a nearly transparent surface (`bg-white/10`). Sticky navs
+with a mostly opaque surface (`bg-white/80`) are not reported.
+
+**Fix:** a solid surface with a 1px border.
+
+### decorative-blob
+
+**Weight 1.** An absolutely positioned, `rounded-full`, heavily blurred shape used as a
+background orb.
+
+**Fix:** remove it. If the section looks empty without it, the section needs real content
+(a product screenshot, a customer logo row), not decoration.
+
+### glow-shadow
+
+**Weight 1.** Colored shadows like `shadow-purple-500/50` or `shadow-[0_0_30px_#a855f7]`.
+
+**Fix:** a neutral shadow (`shadow-sm`) or none.
+
+### hover-scale-everywhere
+
+**Weight 1.** The same `hover:scale-105` / `hover:-translate-y-1` on 4+ cards or panels. Small
+icons with a consistent hover are not counted.
+
+**Fix:** keep motion for the one or two things that are the main action; use a border or
+background color change on the rest.
+
+### sparkle-icon
+
+**Weight 1.** `Sparkles`, `Wand2`, `WandSparkles`, `Stars` icons: the stock symbol for "AI".
+
+**Fix:** an icon that says what the feature does (search, summarize, translate), or none.
+
+### inter-only
+
+**Weight 1.** `next/font` loads Inter and nothing else.
+
+**Fix:** pair Inter with a display face for headings, or pick a body face that fits the brand.
+**Leave it when:** the brand chose Inter deliberately (check the design system or README).

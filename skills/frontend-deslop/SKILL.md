@@ -1,6 +1,6 @@
 ---
 name: frontend-deslop
-description: Find and remove AI-generated slop from React, Next.js, TypeScript and Tailwind code using the slopscan detector (derived-state effects, fetch in useEffect, needless "use client", any, index keys, conflicting Tailwind classes, narrating comments and more). Use when the user asks to deslop, clean up AI-generated or vibe-coded frontend code, review a frontend diff for slop, or lower the slop score.
+description: Find and remove AI-generated slop from React, Next.js, TypeScript and Tailwind code using the slopscan detector (derived-state effects, fetch in useEffect, needless "use client", any, index keys, conflicting Tailwind classes, narrating comments) and, on request, AI-looking design (purple gradients, gradient text, emoji icons, glassmorphism, hype copy). Use when the user asks to deslop, clean up AI-generated or vibe-coded frontend code, make a UI look less AI-generated, review a frontend diff for slop, or lower the slop score.
 ---
 
 # Frontend deslop
@@ -65,6 +65,23 @@ Keep it short:
 - Score before → after, and findings before → after.
 - One line per rule that was fixed, with the count.
 - Every skipped finding with `file:line` and the reason, so the user can decide.
+
+## Design pass (only when the user asks)
+
+Trigger: "make it look less AI", "fix the AI design", "design deslop", or `--design` findings the
+user wants fixed. This pass changes how the site looks, so it is never part of a plain deslop.
+
+1. Scan with `npx slopscan <paths...> --design-only --json`.
+2. Find the brand before touching colors: logo, `tailwind.config` / `@theme` tokens, the most
+   used non-gray color in the codebase. Pick **one** accent and a neutral scale (e.g. `stone`
+   or `zinc`). If nothing is clear, ask the user for the brand color in one question.
+3. Fix in this order: `ai-gradient` and `gradient-text` (accent or ink), `glow-shadow`,
+   `glassmorphism`, `decorative-blob`, `emoji-icon` (use the icon library already installed),
+   `sparkle-icon`, `hover-scale-everywhere`. Keep layout, spacing and content the same.
+4. `hype-copy`: do not rewrite silently. List each phrase with a concrete rewrite based on what
+   the product actually does, and apply only what the user approves.
+5. Take before/after screenshots of the affected pages and show them. The design pass is
+   judged by eye, so the user decides.
 
 ## CI (only if the user asks)
 
