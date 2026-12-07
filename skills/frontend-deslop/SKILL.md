@@ -20,10 +20,10 @@ using the rules in [references/patterns.md](references/patterns.md).
 ## 2. Scan
 
 ```bash
-npx slopscan <paths...> --json > /tmp/slopscan.json
+npx @andriidev_ua/slopscan <paths...> --json > /tmp/slopscan.json
 ```
 
-If `npx` cannot fetch packages, ask the user to install it (`npm i -D slopscan`) instead of
+If `npx` cannot fetch packages, ask the user to install it (`npm i -D @andriidev_ua/slopscan`) instead of
 guessing findings by reading code.
 
 From the JSON, note `score`, `density` and `byRule`. Tell the user the starting score in one
@@ -53,7 +53,7 @@ Hard rules while fixing:
 
 ## 4. Verify
 
-1. Re-run `npx slopscan <same paths> --summary` and confirm the score went down.
+1. Re-run `npx @andriidev_ua/slopscan <same paths> --summary` and confirm the score went down.
 2. Run the project's own checks if they exist (`package.json` scripts): `build`, typecheck
    (`tsc --noEmit` or `typecheck`), `lint`, `test`. Fix anything the cleanup broke. If a check
    already failed before your changes, say so instead of taking credit or blame for it.
@@ -71,7 +71,7 @@ Keep it short:
 Trigger: "make it look less AI", "fix the AI design", "design deslop", or `--design` findings the
 user wants fixed. This pass changes how the site looks, so it is never part of a plain deslop.
 
-1. Scan with `npx slopscan <paths...> --design-only --json`.
+1. Scan with `npx @andriidev_ua/slopscan <paths...> --design-only --json`.
 2. Find the brand before touching colors: logo, `tailwind.config` / `@theme` tokens, the most
    used non-gray color in the codebase. Pick **one** accent and a neutral scale (e.g. `stone`
    or `zinc`). If nothing is clear, ask the user for the brand color in one question.
@@ -86,7 +86,7 @@ user wants fixed. This pass changes how the site looks, so it is never part of a
 ## CI (only if the user asks)
 
 ```yaml
-- run: npx slopscan src --max-score 40
+- run: npx @andriidev_ua/slopscan src --max-score 40
 ```
 
 `--max-score` exits with code 1 when the score is above the limit. Pick the limit from the
